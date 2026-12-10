@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Projeção financeira</title>
+<meta name="claude:search" content="Aplicativo de controle financeiro pessoal. Você cadastra renda fixa, gastos fixos e dívidas parceladas, e a página projeta mês a mês se vai sobrar ou faltar dinheiro, com simulações de quitação e queda de renda. Também chamado de planilha de dívidas ou simulador de orçamento.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#14202b;--mut:#5b6b7a;--line:#d5dde4;--ok:#0b7a66;--okbg:#dff3ee;--bad:#b3261e;--badbg:#fbe4e2;--acc:#1d4e89;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a24;--card:#17252f;--ink:#e8eef3;--mut:#93a4b3;--line:#2a3b49;--ok:#4cc9ae;--okbg:#12362f;--bad:#ff8b82;--badbg:#401c1a;--acc:#7fb2ee;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a24;--card:#17252f;--ink:#e8eef3;--mut:#93a4b3;--line:#2a3b49;--ok:#4cc9ae;--okbg:#12362f;--bad:#ff8b82;--badbg:#401c1a;--acc:#7fb2ee;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:920px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;font-weight:800;margin:0 0 4px}
+h2{font-size:1.05rem;font-weight:800;margin:0 0 12px}
+.sub{color:var(--mut);margin:0 0 20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{font:inherit;font-weight:600;border:0;border-radius:6px;padding:9px 14px;background:var(--acc);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+button.del{background:transparent;color:var(--bad);padding:4px 8px}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:520px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mut);font-size:.82rem}
+tr.neg td.sal{color:var(--bad);font-weight:800}
+tr.pos td.sal{color:var(--ok);font-weight:800}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px}
+.kpi{border-radius:10px;padding:14px;background:var(--card);border:1px solid var(--line)}
+.kpi b{display:block;font-size:1.35rem;font-weight:800}
+.kpi span{font-size:.82rem;color:var(--mut)}
+.kpi.ok{background:var(--okbg);border-color:var(--ok)}.kpi.ok b{color:var(--ok)}
+.kpi.bad{background:var(--badbg);border-color:var(--bad)}.kpi.bad b{color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chk{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--mut);margin:0}
+.chk input{width:auto}
+.empty{color:var(--mut);padding:8px 0}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Projeção financeira</h1>
+<p class="sub">Cadastre sua renda, gastos fixos e dívidas. A tabela mostra mês a mês se vai sobrar ou faltar.</p>
+
+<section>
+<h2>Renda e gastos fixos</h2>
+<div class="grid">
+<div><label for="renda">Renda mensal fixa (R$)</label><input id="renda" type="number" inputmode="decimal" min="0" step="0.01"></div>
+<div><label for="fixos">Gastos fixos mensais, sem dívidas (R$)</label><input id="fixos" type="number" inputmode="decimal" min="0" step="0.01"></div>
+<div><label for="meses">Meses na projeção</label><select id="meses"><option>6</option><option>12</option><option>18</option><option>24</option><option>36</option></select></div>
+</div>
+</section>
+
+<section>
+<h2>Dívidas parceladas</h2>
+<div class="form">
+<div><label for="dn">Nome</label><input id="dn" type="text" placeholder="Cartão, empréstimo..."></div>
+<div><label for="dp">Valor da parcela (R$)</label><input id="dp" type="number" inputmode="decimal" min="0" step="0.01"></div>
+<div><label for="dq">Parcelas restantes</label><input id="dq" type="number" inputmode="numeric" min="1" step="1"></div>
+<div><label for="dd">Dia do vencimento</label><input id="dd" type="number" inputmode="numeric" min="1" max="31" step="1"></div>
+<div><button id="add">Adicionar dívida</button></div>
+</div>
+<p id="erro" class="sub" style="color:var(--bad);margin:8px 0 0" role="alert"></p>
+<div class="scroll" style="margin-top:12px"><table id="tdiv"></table></div>
+<p class="sub" style="margin:10px 0 0;font-size:.85rem">A primeira parcela restante conta no mês atual. Juros não são calculados: informe o valor da parcela já com juros.</p>
+</section>
+
+<section>
+<h2>Rendas extras (freelancer)</h2>
+<div class="form">
+<div><label for="en">Descrição</label><input id="en" type="text" placeholder="Projeto, bico..."></div>
+<div><label for="ev">Valor por mês (R$)</label><input id="ev" type="number" inputmode="decimal" min="0" step="0.01"></div>
+<div><label for="ei">Mês de início</label><input id="ei" type="month"></div>
+<div><label for="em">Por quantos meses</label><input id="em" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+<div><button id="addx">Adicionar renda</button></div>
+</div>
+<p id="erro2" class="sub" style="color:var(--bad);margin:8px 0 0" role="alert"></p>
+<div class="scroll" style="margin-top:12px"><table id="textra"></table></div>
+<p class="sub" style="margin:10px 0 0;font-size:.85rem">Para um ganho único, use 1 mês. Para algo recorrente, informe a duração. A renda extra entra só nos meses indicados.</p>
+</section>
+
+<section>
+<h2>Simulações</h2>
+<div class="grid">
+<div><label for="queda">Se minha renda cair (%)</label><input id="queda" type="number" inputmode="decimal" min="0" max="100" value="0"></div>
+<div><label for="extra">Renda extra por mês (R$)</label><input id="extra" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div>
+</div>
+<p class="sub" style="margin:12px 0 4px">Marque as dívidas que você quer simular como quitadas:</p>
+<div id="quitar" class="row"></div>
+</section>
+
+<div class="kpis" id="kpis"></div>
+
+<section>
+<h2>Mês a mês</h2>
+<div class="scroll"><table id="proj"></table></div>
+</section>
+
+<section>
+<h2>Backup</h2>
+<p class="sub" style="margin-top:0">Os dados ficam só neste navegador. Exporte para guardar uma cópia ou levar para outro aparelho.</p>
+<textarea id="bk" rows="4" aria-label="Dados do backup" placeholder="O backup aparece aqui depois de Exportar. Para restaurar, cole e use Importar."></textarea>
+<div class="row" style="margin-top:10px"><button class="sec" id="exp">Exportar</button><button class="sec" id="imp">Importar</button></div>
+</section>
+</main>
+<script>
+const KEY="projecao-financeira-v1";
+let S={renda:0,fixos:0,meses:12,dividas:[],extras:[]};
+const $=id=>document.getElementById(id);
+const brl=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.dividas))S=Object.assign(S,o)}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const quit=new Set();
+function render(){
+  $("renda").value=S.renda||"";$("fixos").value=S.fixos||"";$("meses").value=String(S.meses);
+  // tabela de dívidas
+  const t=$("tdiv");
+  if(!S.dividas.length){t.innerHTML='<tr><td class="empty">Nenhuma dívida ainda. Preencha os campos acima e clique em Adicionar dívida.</td></tr>'}
+  else{t.innerHTML='<tr><th>Dívida</th><th>Parcela</th><th>Restam</th><th>Vence dia</th><th>Total restante</th><th></th></tr>'+
+    S.dividas.map((d,i)=>`<tr><td>${esc(d.nome)}</td><td>${brl(d.parcela)}</td><td>${d.restantes}</td><td>${d.dia}</td><td>${brl(d.parcela*d.restantes)}</td><td><button class="del" data-i="${i}" aria-label="Remover ${esc(d.nome)}">Remover</button></td></tr>`).join("")}
+  const tx=$("textra");
+  if(!S.extras.length){tx.innerHTML='<tr><td class="empty">Nenhuma renda extra. Cadastre acima o que você espera receber de freelas.</td></tr>'}
+  else{tx.innerHTML='<tr><th>Descrição</th><th>Valor</th><th>Início</th><th>Meses</th><th></th></tr>'+
+    S.extras.map((x,i)=>{const [y,mo]=x.inicio.split("-");return `<tr><td>${esc(x.nome)}</td><td>${brl(x.valor)}</td><td>${mo}/${y}</td><td>${x.meses}</td><td><button class="del" data-x="${i}" aria-label="Remover ${esc(x.nome)}">Remover</button></td></tr>`}).join("")}
+  // checkboxes de quitação
+  $("quitar").innerHTML=S.dividas.length?S.dividas.map((d,i)=>`<label class="chk"><input type="checkbox" data-q="${i}" ${quit.has(i)?"checked":""}>${esc(d.nome)}</label>`).join(""):'<span class="empty">Cadastre dívidas para simular.</span>';
+  calc();
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function calc(){
+  const queda=Math.min(100,Math.max(0,+$("queda").value||0)),extra=+$("extra").value||0;
+  const renda=S.renda*(1-queda/100)+extra,n=+S.meses;
+  const hoje=new Date();let acum=0,falta=0,primeiro=null,pior=null,totalPago=0;const rows=[];
+  for(let m=0;m<n;m++){
+    const dt=new Date(hoje.getFullYear(),hoje.getMonth()+m,1);
+    let div=0;S.dividas.forEach((d,i)=>{if(!quit.has(i)&&m<d.restantes)div+=d.parcela});
+    const cur=dt.getFullYear()*12+dt.getMonth();let fr=0;
+    S.extras.forEach(x=>{const [y,mo]=x.inicio.split("-").map(Number);const ini=y*12+mo-1;if(cur>=ini&&cur<ini+x.meses)fr+=x.valor});
+    const rm=renda+fr;const sal=rm-S.fixos-div;acum+=sal;totalPago+=div;
+    if(sal<0){falta++;if(primeiro===null)primeiro=m}
+    if(!pior||sal<pior.sal)pior={sal,m,dt};
+    rows.push({dt,div,sal,acum,rm});
+  }
+  const nome=d=>d.toLocaleDateString("pt-BR",{month:"short",year:"numeric"});
+  $("proj").innerHTML='<tr><th>Mês</th><th>Renda</th><th>Fixos</th><th>Dívidas</th><th>Saldo</th><th>Acumulado</th></tr>'+
+    rows.map(r=>`<tr class="${r.sal<0?"neg":"pos"}"><td>${nome(r.dt)}</td><td>${brl(r.rm)}</td><td>${brl(S.fixos)}</td><td>${brl(r.div)}</td><td class="sal">${brl(r.sal)}</td><td>${brl(r.acum)}</td></tr>`).join("");
+  const totalDev=S.dividas.reduce((a,d,i)=>a+(quit.has(i)?0:d.parcela*d.restantes),0);
+  const fim=S.dividas.reduce((a,d,i)=>quit.has(i)?a:Math.max(a,d.restantes),0);
+  const fimTxt=fim?nome(new Date(hoje.getFullYear(),hoje.getMonth()+fim-1,1)):"Sem dívidas";
+  const k=[];
+  k.push(falta?`<div class="kpi bad"><span>Situação</span><b>Falta em ${falta} de ${n} meses</b><span>Primeiro aperto: ${nome(rows[primeiro].dt)}</span></div>`:`<div class="kpi ok"><span>Situação</span><b>Sobra em todos os ${n} meses</b><span>Menor saldo: ${brl(pior.sal)}</span></div>`);
+  k.push(`<div class="kpi"><span>Mês mais apertado</span><b>${brl(pior.sal)}</b><span>${nome(pior.dt)}</span></div>`);
+  k.push(`<div class="kpi"><span>Total ainda devido</span><b>${brl(totalDev)}</b><span>Última parcela: ${fimTxt}</span></div>`);
+  k.push(`<div class="kpi ${acum<0?"bad":"ok"}"><span>Saldo acumulado em ${n} meses</span><b>${brl(acum)}</b></div>`);
+  $("kpis").innerHTML=k.join("");
+}
+$("renda").oninput=e=>{S.renda=+e.target.value||0;save();calc()};
+$("fixos").oninput=e=>{S.fixos=+e.target.value||0;save();calc()};
+$("meses").onchange=e=>{S.meses=+e.target.value;save();calc()};
+$("queda").oninput=calc;$("extra").oninput=calc;
+$("add").onclick=()=>{
+  const nome=$("dn").value.trim(),p=+$("dp").value,q=Math.floor(+$("dq").value),d=Math.floor(+$("dd").value)||1;
+  if(!nome||!(p>0)||!(q>=1)){$("erro").textContent="Informe nome, valor da parcela e parcelas restantes (mínimo 1).";return}
+  $("erro").textContent="";
+  S.dividas.push({nome,parcela:p,restantes:q,dia:Math.min(31,Math.max(1,d))});
+  ["dn","dp","dq","dd"].forEach(i=>$(i).value="");save();render();
+};
+$("tdiv").onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;S.dividas.splice(+i,1);quit.clear();save();render()};
+$("quitar").onchange=e=>{const i=e.target.dataset.q;if(i===undefined)return;e.target.checked?quit.add(+i):quit.delete(+i);calc()};
+(()=>{const d=new Date();$("ei").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
+$("addx").onclick=()=>{
+  const nome=$("en").value.trim(),v=+$("ev").value,ini=$("ei").value,m=Math.floor(+$("em").value);
+  if(!nome||!(v>0)||!ini||!(m>=1)){$("erro2").textContent="Informe descrição, valor, mês de início e quantidade de meses (mínimo 1).";return}
+  $("erro2").textContent="";
+  S.extras.push({nome,valor:v,inicio:ini,meses:m});
+  ["en","ev"].forEach(i=>$(i).value="");$("em").value=1;save();render();
+};
+$("textra").onclick=e=>{const i=e.target.dataset.x;if(i===undefined)return;S.extras.splice(+i,1);save();render()};
+$("exp").onclick=()=>{$("bk").value=JSON.stringify(S);$("bk").select()};
+$("imp").onclick=()=>{try{const o=JSON.parse($("bk").value);if(!o||!Array.isArray(o.dividas))throw 0;S=Object.assign({renda:0,fixos:0,meses:12,dividas:[],extras:[]},o);quit.clear();save();render()}catch(e){$("bk").value="";$("bk").placeholder="Backup inválido. Cole o texto exportado e tente de novo."}};
+render();
+</script>
+</body>
+</html>
