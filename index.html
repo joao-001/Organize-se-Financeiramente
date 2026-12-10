@@ -6,6 +6,9 @@
 <meta name="claude:search" content="Aplicativo de controle financeiro pessoal. Você cadastra renda fixa, gastos fixos e dívidas parceladas, e a página projeta mês a mês se vai sobrar ou faltar dinheiro, com simulações de quitação e queda de renda. Também chamado de planilha de dívidas ou simulador de orçamento.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%8A%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1d4e89">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -71,7 +74,7 @@ tr.pos td.sal{color:var(--ok);font-weight:800}
 <div><label for="dp">Valor da parcela (R$)</label><input id="dp" type="number" inputmode="decimal" min="0" step="0.01"></div>
 <div><label for="dq">Parcelas restantes</label><input id="dq" type="number" inputmode="numeric" min="1" step="1"></div>
 <div><label for="dd">Dia do vencimento</label><input id="dd" type="number" inputmode="numeric" min="1" max="31" step="1"></div>
-<div><button id="add">Adicionar dívida</button></div>
+<div class="row"><button id="add">Adicionar dívida</button><button class="sec" id="canc" hidden>Cancelar</button></div>
 </div>
 <p id="erro" class="sub" style="color:var(--bad);margin:8px 0 0" role="alert"></p>
 <div class="scroll" style="margin-top:12px"><table id="tdiv"></table></div>
@@ -130,7 +133,7 @@ function render(){
   const t=$("tdiv");
   if(!S.dividas.length){t.innerHTML='<tr><td class="empty">Nenhuma dívida ainda. Preencha os campos acima e clique em Adicionar dívida.</td></tr>'}
   else{t.innerHTML='<tr><th>Dívida</th><th>Parcela</th><th>Restam</th><th>Vence dia</th><th>Total restante</th><th></th></tr>'+
-    S.dividas.map((d,i)=>`<tr><td>${esc(d.nome)}</td><td>${brl(d.parcela)}</td><td>${d.restantes}</td><td>${d.dia}</td><td>${brl(d.parcela*d.restantes)}</td><td><button class="sec" data-p="${i}" aria-label="Paguei uma parcela de ${esc(d.nome)}">Paguei uma parcela</button> <button class="del" data-i="${i}" aria-label="Remover ${esc(d.nome)}">Remover</button></td></tr>`).join("")}
+    S.dividas.map((d,i)=>`<tr><td>${esc(d.nome)}</td><td>${brl(d.parcela)}</td><td>${d.restantes}</td><td>${d.dia}</td><td>${brl(d.parcela*d.restantes)}</td><td><button class="sec" data-e="${i}" aria-label="Editar ${esc(d.nome)}">Editar</button> <button class="sec" data-p="${i}" aria-label="Paguei uma parcela de ${esc(d.nome)}">Paguei uma parcela</button> <button class="del" data-i="${i}" aria-label="Remover ${esc(d.nome)}">Remover</button></td></tr>`).join("")}
   const tx=$("textra");
   if(!S.extras.length){tx.innerHTML='<tr><td class="empty">Nenhuma renda extra. Cadastre acima o que você espera receber de freelas.</td></tr>'}
   else{tx.innerHTML='<tr><th>Descrição</th><th>Valor</th><th>Início</th><th>Meses</th><th></th></tr>'+
@@ -171,17 +174,22 @@ $("renda").oninput=e=>{S.renda=+e.target.value||0;save();calc()};
 $("fixos").oninput=e=>{S.fixos=+e.target.value||0;save();calc()};
 $("meses").onchange=e=>{S.meses=+e.target.value;save();calc()};
 $("queda").oninput=calc;$("extra").oninput=calc;
+let editIdx=null;
+function resetEdit(){editIdx=null;$("add").textContent="Adicionar dívida";$("canc").hidden=true;$("erro").textContent="";["dn","dp","dq","dd"].forEach(i=>$(i).value="")}
+$("canc").onclick=resetEdit;
 $("add").onclick=()=>{
   const nome=$("dn").value.trim(),p=+$("dp").value,q=Math.floor(+$("dq").value),d=Math.floor(+$("dd").value)||1;
   if(!nome||!(p>0)||!(q>=1)){$("erro").textContent="Informe nome, valor da parcela e parcelas restantes (mínimo 1).";return}
   $("erro").textContent="";
-  S.dividas.push({nome,parcela:p,restantes:q,dia:Math.min(31,Math.max(1,d))});
+  const obj={nome,parcela:p,restantes:q,dia:Math.min(31,Math.max(1,d))};if(editIdx!==null){S.dividas[editIdx]=obj}else{S.dividas.push(obj)}editIdx=null;$("add").textContent="Adicionar dívida";$("canc").hidden=true;quit.clear();
   ["dn","dp","dq","dd"].forEach(i=>$(i).value="");save();render();
 };
 $("tdiv").onclick=e=>{
   const p=e.target.dataset.p,i=e.target.dataset.i;
-  if(p!==undefined){const d=S.dividas[+p];d.restantes-=1;if(d.restantes<=0)S.dividas.splice(+p,1);quit.clear();save();render();return}
-  if(i===undefined)return;S.dividas.splice(+i,1);quit.clear();save();render()
+  const ed=e.target.dataset.e;
+  if(ed!==undefined){const d=S.dividas[+ed];$("dn").value=d.nome;$("dp").value=d.parcela;$("dq").value=d.restantes;$("dd").value=d.dia;editIdx=+ed;$("add").textContent="Salvar alteração";$("canc").hidden=false;$("dn").focus();$("dn").scrollIntoView({block:"center"});return}
+  if(p!==undefined){resetEdit();const d=S.dividas[+p];d.restantes-=1;if(d.restantes<=0)S.dividas.splice(+p,1);quit.clear();save();render();return}
+  if(i===undefined)return;resetEdit();S.dividas.splice(+i,1);quit.clear();save();render()
 };
 $("quitar").onchange=e=>{const i=e.target.dataset.q;if(i===undefined)return;e.target.checked?quit.add(+i):quit.delete(+i);calc()};
 (()=>{const d=new Date();$("ei").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
@@ -196,6 +204,7 @@ $("textra").onclick=e=>{const i=e.target.dataset.x;if(i===undefined)return;S.ext
 $("exp").onclick=()=>{$("bk").value=JSON.stringify(S);$("bk").select()};
 $("imp").onclick=()=>{try{const o=JSON.parse($("bk").value);if(!o||!Array.isArray(o.dividas))throw 0;S=Object.assign({renda:0,fixos:0,meses:12,dividas:[],extras:[]},o);quit.clear();save();render()}catch(e){$("bk").value="";$("bk").placeholder="Backup inválido. Cole o texto exportado e tente de novo."}};
 render();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){window.addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}})}
 </script>
 </body>
 </html>
