@@ -129,7 +129,7 @@ function render(){
   const t=$("tdiv");
   if(!S.dividas.length){t.innerHTML='<tr><td class="empty">Nenhuma dívida ainda. Preencha os campos acima e clique em Adicionar dívida.</td></tr>'}
   else{t.innerHTML='<tr><th>Dívida</th><th>Parcela</th><th>Restam</th><th>Vence dia</th><th>Total restante</th><th></th></tr>'+
-    S.dividas.map((d,i)=>`<tr><td>${esc(d.nome)}</td><td>${brl(d.parcela)}</td><td>${d.restantes}</td><td>${d.dia}</td><td>${brl(d.parcela*d.restantes)}</td><td><button class="del" data-i="${i}" aria-label="Remover ${esc(d.nome)}">Remover</button></td></tr>`).join("")}
+    S.dividas.map((d,i)=>`<tr><td>${esc(d.nome)}</td><td>${brl(d.parcela)}</td><td>${d.restantes}</td><td>${d.dia}</td><td>${brl(d.parcela*d.restantes)}</td><td><button class="sec" data-p="${i}" aria-label="Paguei uma parcela de ${esc(d.nome)}">Paguei uma parcela</button> <button class="del" data-i="${i}" aria-label="Remover ${esc(d.nome)}">Remover</button></td></tr>`).join("")}
   const tx=$("textra");
   if(!S.extras.length){tx.innerHTML='<tr><td class="empty">Nenhuma renda extra. Cadastre acima o que você espera receber de freelas.</td></tr>'}
   else{tx.innerHTML='<tr><th>Descrição</th><th>Valor</th><th>Início</th><th>Meses</th><th></th></tr>'+
@@ -177,7 +177,11 @@ $("add").onclick=()=>{
   S.dividas.push({nome,parcela:p,restantes:q,dia:Math.min(31,Math.max(1,d))});
   ["dn","dp","dq","dd"].forEach(i=>$(i).value="");save();render();
 };
-$("tdiv").onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;S.dividas.splice(+i,1);quit.clear();save();render()};
+$("tdiv").onclick=e=>{
+  const p=e.target.dataset.p,i=e.target.dataset.i;
+  if(p!==undefined){const d=S.dividas[+p];d.restantes-=1;if(d.restantes<=0)S.dividas.splice(+p,1);quit.clear();save();render();return}
+  if(i===undefined)return;S.dividas.splice(+i,1);quit.clear();save();render()
+};
 $("quitar").onchange=e=>{const i=e.target.dataset.q;if(i===undefined)return;e.target.checked?quit.add(+i):quit.delete(+i);calc()};
 (()=>{const d=new Date();$("ei").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
 $("addx").onclick=()=>{
